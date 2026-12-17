@@ -8,7 +8,6 @@ import { labelJenis, labelJenisPendek, terpisah } from './labels';
 import { AMBANG_PERSEN, rekapPerbaikan, simpanPenilaian } from './perbaikan';
 import { antrianReview, detailBerkas, kirimRevisi, setRingkasan, tambahRevisi } from './service';
 import { esc, kirimTelegram } from './telegram';
-import { kirimKeGrup } from './wa-laporan';
 
 export const MODEL_REVIEW = 'claude-opus-5-5';
 const EFFORT = (process.env.REVIEW_EFFORT as 'low' | 'medium' | 'high' | 'xhigh' | undefined) ?? 'high';
@@ -266,9 +265,8 @@ export function teksPengumuman(dikirim: Pick<HasilReview, 'nama' | 'label' | 'ke
  */
 export async function prosesBerkasBaru(berkasId: number) {
   const h = await reviewBerkas(berkasId);
-  if (h.status === 'dikirim') {
-    await kirimKeGrup(teksPengumuman([h])).catch((e) => console.error('Gagal mengumumkan ke grup WhatsApp', e));
-  } else if (!(h.status === 'dilewati' && h.alasan?.startsWith('status berkas sudah'))) {
+  // Hasil review tidak lagi diumumkan ke grup WhatsApp: mahasiswa melihatnya langsung di website.
+  if (h.status !== 'dikirim' && !(h.status === 'dilewati' && h.alasan?.startsWith('status berkas sudah'))) {
     const judul = h.status === 'draf' ? '🗂 Review otomatis: perlu keputusan dosen' : h.status === 'gagal' ? '⚠️ Review otomatis gagal' : '⏭ Review otomatis dilewati';
     await kirimTelegram(esc(`${judul}\n${h.nama} (${h.nim ?? '-'}) · ${h.label}\n${h.alasan ?? ''}`)).catch((e) => console.error(e));
   }
@@ -288,18 +286,9 @@ export async function reviewAntrian() {
   }
   const giliran = antrian.slice(0, MAKS_PER_RUN);
   const hasil = await Promise.all(giliran.map((a) => reviewBerkas(a.id)));
-  const dikirim = hasil.filter((h) => h.status === 'dikirim');
 
-  let whatsapp = 'tidak ada yang diumumkan';
-  if (dikirim.length) {
-    try {
-      const r = await kirimKeGrup(teksPengumuman(dikirim));
-      const gagal = r.filter((x) => !x.terkirim);
-      whatsapp = gagal.length ? `gagal ke ${gagal.map((x) => `${x.grup} (${x.error})`).join(', ')}` : `terkirim ke ${r.map((x) => x.grup).join(', ')}`;
-    } catch (e) {
-      whatsapp = `gagal: ${(e as Error).message}`;
-    }
-  }
+  // Pengumuman grup WhatsApp dimatikan; mahasiswa melihat hasil review di website.
+  const whatsapp = 'dinonaktifkan';
 
   const baris = hasil.map((h) => {
     const siapa = `${h.nama} (${h.nim ?? '-'}) · ${h.label}`;
@@ -316,7 +305,6 @@ export async function reviewAntrian() {
     'Review antrian selesai (Claude API)',
     ...baris,
     sisa > 0 ? `${sisa} berkas lain menunggu run berikutnya.` : null,
-    `Grup WhatsApp: ${whatsapp}`,
   ]
     .filter(Boolean)
     .join('\n');
