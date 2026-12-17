@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "kresna-dosen",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": [
+    // API Node.js (pg, node:crypto, Buffer)
+    "nodejs_compat",
+    // fetch ke URL publik saja
+    "global_fetch_strictly_public"
+  ],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "kresna-dosen"
+    }
+  ],
+  "observability": {
+    "enabled": true
+  }
+  // Rahasia (DATABASE_URL, SESSION_SECRET, dll.) diatur dengan `npx wrangler secret put <NAMA>`
+  // atau `npx wrangler secret bulk <file.json>`, bukan di file ini.
+}

@@ -1,5 +1,5 @@
 import 'server-only';
-import { waitUntil } from '@vercel/functions';
+import { latar } from './latar';
 import { and, asc, desc, eq, inArray, lt, ne } from 'drizzle-orm';
 import { aktivitas, berkas, db, revisi, users, type Berkas, type Revisi } from '@/db';
 import { labelJenisPendek, TAHAP, terpisah } from './labels';
@@ -52,8 +52,8 @@ export async function simpanBerkasBaru(
     baru.id,
   );
   // Kirim notifikasi Telegram tanpa menunda respons ke mahasiswa.
-  waitUntil(notifBerkasBaru(baru));
-  waitUntil(jadwalkanReview(baru.id));
+  latar(notifBerkasBaru(baru));
+  latar(jadwalkanReview(baru.id));
   return baru;
 }
 
@@ -210,7 +210,7 @@ export async function kirimRevisi(
     b.id,
   );
   const wajib = terkirim.filter((r) => r.jenis === 'wajib').length;
-  waitUntil(notifRevisiTerkirim(b, keputusan, wajib, terkirim.length - wajib, oleh));
+  latar(notifRevisiTerkirim(b, keputusan, wajib, terkirim.length - wajib, oleh));
   return { terkirim: terkirim.length, status: keputusan };
 }
 

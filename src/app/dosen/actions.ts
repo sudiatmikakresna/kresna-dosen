@@ -11,8 +11,8 @@ import { buangKeSampah, putuskan } from '@/lib/google';
 import { deteksiChat, esc, kirimTelegram, putuskanTelegram, simpanChatManual } from '@/lib/telegram';
 import { redirect } from 'next/navigation';
 import { kirimKeGrup } from '@/lib/wa-laporan';
-import { waitUntil } from '@vercel/functions';
-import { reviewAntrian, reviewAiSiap } from '@/lib/review-ai';
+import { kirimTugasLatar } from '@/lib/latar';
+import { reviewAiSiap } from '@/lib/review-ai';
 import { namaGrup } from '@/lib/waha';
 import { imporDariWaha } from '@/lib/wa-pesan';
 import { kirimRevisi, setRingkasan, tambahRevisi, ubahRevisi } from '@/lib/service';
@@ -196,8 +196,8 @@ export async function cabutKoneksiOauth(id: number) {
 /** Review semua berkas di antrian sekarang (mis. yang gagal); prosesnya lanjut di latar, hasilnya dikirim ke Telegram. */
 export async function mulaiReviewAi() {
   await wajibDosen();
-  if (!reviewAiSiap()) redirect('/dosen/review-otomatis?error=' + encodeURIComponent('ANTHROPIC_API_KEY belum diatur di Vercel.'));
-  waitUntil(reviewAntrian().catch((e) => console.error('Review AI gagal', e)));
+  if (!reviewAiSiap()) redirect('/dosen/review-otomatis?error=' + encodeURIComponent('ANTHROPIC_API_KEY belum diatur di server.'));
+  await kirimTugasLatar({ tugas: 'review-antrian' });
   redirect('/dosen/review-otomatis?mulai=1');
 }
 

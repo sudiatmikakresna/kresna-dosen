@@ -23,3 +23,7 @@ const nextConfig: NextConfig = {
 };
 
 export default nextConfig;
+
+// Supaya getCloudflareContext() juga jalan saat `next dev`.
+import { initOpenNextCloudflareForDev } from '@opennextjs/cloudflare';
+initOpenNextCloudflareForDev();

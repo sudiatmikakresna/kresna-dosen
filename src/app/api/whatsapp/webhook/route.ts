@@ -1,11 +1,8 @@
-import { waitUntil } from '@vercel/functions';
-import { tanganiPesanBot } from '@/lib/bot-wa';
+import { kirimTugasLatar } from '@/lib/latar';
 import { hmacWebhookValid, simpanPesanWebhook, webhookSiap } from '@/lib/wa-pesan';
 import { sesi } from '@/lib/waha';
 
 export const dynamic = 'force-dynamic';
-// Jawaban bot (Claude API) dikirim di latar lewat waitUntil.
-export const maxDuration = 300;
 
 const EVENT_PESAN = new Set(['message', 'message.any']);
 
@@ -31,7 +28,8 @@ export async function POST(req: Request) {
   if (typeof ev.session === 'string' && ev.session !== sesi()) return Response.json({ hasil: 'sesi_lain' });
 
   // Bot tanya-jawab: hanya grup yang diaktifkan dan hanya bila bot di-mention; dedup per ID pesan di bot_tanya.
-  waitUntil(tanganiPesanBot(ev.payload, ev.me).catch((e) => console.error('Bot WhatsApp gagal', e)));
+  // Jawaban (Claude API) bisa lebih dari 30 detik, jadi dijalankan /api/latar lewat QStash, bukan waitUntil.
+  await kirimTugasLatar({ tugas: 'bot-wa', payload: ev.payload, me: ev.me }).catch((e) => console.error('Gagal mengirim tugas bot WhatsApp', e));
 
   try {
     return Response.json({ hasil: await simpanPesanWebhook(ev.payload) });

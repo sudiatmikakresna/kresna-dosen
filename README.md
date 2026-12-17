@@ -10,7 +10,28 @@ Sistem bimbingan skripsi untuk dosen pembimbing:
 
 Stack: Next.js (App Router) · Bootstrap 5 dengan tema Primakara · Neon Postgres (Drizzle ORM) · Google Drive API · `mcp-handler`.
 
-## Deploy ke Vercel
+## Deploy ke Cloudflare Workers
+
+App berjalan di Cloudflare Workers lewat [OpenNext](https://opennext.js.org/cloudflare) (`wrangler.jsonc`, `open-next.config.ts`).
+
+1. Login sekali: `npx wrangler login`.
+2. Isi rahasia. Salin semua variabel dari `.env.example` ke file `.dev.vars.production` (tidak ikut git), isi nilainya,
+   lalu unggah sekaligus: `npx wrangler secret bulk .dev.vars.production`. `APP_URL` diisi alamat Worker,
+   mis. `https://kresna-dosen.<subdomain>.workers.dev` atau domain sendiri.
+3. Migrasi database lalu deploy dari Mac: `DATABASE_URL=... npm run db:migrate && npm run deploy`.
+4. Setelah `APP_URL` berubah, perbarui juga: redirect URI Google OAuth (`<APP_URL>/api/google/callback`),
+   URL webhook WAHA (`<APP_URL>/api/whatsapp/webhook`), dan alamat connector/MCP di Claude.
+5. Uji lokal di runtime Workers: isi `.dev.vars`, lalu `npm run preview`.
+
+Catatan runtime Workers:
+
+- `waitUntil` di Workers berhenti 30 detik setelah respons. Pekerjaan panjang (jawaban bot WhatsApp, uji bot,
+  review antrian) dikirim lewat QStash ke `/api/latar` dan dijalankan sampai selesai di sana; review per berkas
+  di `/api/review/[id]` juga berjalan sampai selesai sebelum membalas QStash.
+- Koneksi Postgres dibuat per request (`src/db/index.ts`), karena socket tidak boleh dipakai lintas request.
+- Paket Workers Free hanya memberi 10 ms CPU per request; untuk app ini sebaiknya pakai Workers Paid.
+
+## Deploy ke Vercel (lama)
 
 1. Import repo ini sebagai project Vercel.
 2. **Storage → Create Database → Neon**, hubungkan ke project. Ini mengisi `DATABASE_URL`.
