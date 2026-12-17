@@ -40,7 +40,7 @@ Catatan runtime Workers:
    - `SETUP_KEY`: kunci untuk membuat akun dosen pertama kali
    - `KODE_DAFTAR`: kode yang dosen bagikan ke mahasiswa bimbingan untuk mendaftar. Kosong berarti pendaftaran ditutup.
    - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`
-   - `APP_URL`: alamat produksi, mis. `https://kresna-dosen.vercel.app`
+   - `APP_URL`: alamat produksi, mis. `https://dosen.kresna.blog`
    - `GOOGLE_HD` (opsional): `primakara.ac.id`
 4. Redeploy. Migrasi database berjalan otomatis saat build (`scripts/migrate.mjs`).
 5. Buka `/dosen/setup`, masukkan `SETUP_KEY`, lalu buat akun dosen (hanya sekali).
@@ -120,9 +120,9 @@ Tiga server MCP bisa dipasang sebagai **custom connector** di Claude chat (claud
 
 | Connector | URL | Isi |
 | --- | --- | --- |
-| WhatsApp (WAHA) | `https://kresna-dosen.vercel.app/api/waha/mcp` | `status_whatsapp`, `daftar_chat`, `daftar_grup`, `baca_pesan`, `riwayat_grup_tersimpan`, `cek_nomor`, `kirim_pesan`, `tandai_dibaca` |
-| Bimbingan Skripsi | `https://kresna-dosen.vercel.app/api/mcp` | tool review di atas |
-| SISKA (presensi kuliah, nilai UTS/UAS, bimbingan karya akhir, persetujuan sidang) | `https://kresna-dosen.vercel.app/api/siska/mcp` | `daftar_kelas`, `jadwal_mengajar`, `detail_kelas`, `lihat_presensi`, `mulai_pertemuan`, `ubah_presensi`, `tutup_presensi`, `lihat_nilai`, `simpan_nilai_ujian`, `daftar_mahasiswa_karya_akhir`, `daftar_bimbingan_karya_akhir`, `setujui_bimbingan_karya_akhir`, `daftar_persetujuan_sidang`, `detail_persetujuan_sidang`, `setujui_sidang` |
+| WhatsApp (WAHA) | `https://dosen.kresna.blog/api/waha/mcp` | `status_whatsapp`, `daftar_chat`, `daftar_grup`, `baca_pesan`, `riwayat_grup_tersimpan`, `cek_nomor`, `kirim_pesan`, `tandai_dibaca` |
+| Bimbingan Skripsi | `https://dosen.kresna.blog/api/mcp` | tool review di atas |
+| SISKA (presensi kuliah, nilai UTS/UAS, bimbingan karya akhir, persetujuan sidang) | `https://dosen.kresna.blog/api/siska/mcp` | `daftar_kelas`, `jadwal_mengajar`, `detail_kelas`, `lihat_presensi`, `mulai_pertemuan`, `ubah_presensi`, `tutup_presensi`, `lihat_nilai`, `simpan_nilai_ujian`, `daftar_mahasiswa_karya_akhir`, `daftar_bimbingan_karya_akhir`, `setujui_bimbingan_karya_akhir`, `daftar_persetujuan_sidang`, `detail_persetujuan_sidang`, `setujui_sidang` |
 
 Pasang: Claude → **Customize → Connectors → Add → Custom → Web** → isi nama dan URL → **Add** → **Connect**.
 Claude membuka `/oauth/izin`; masuk sebagai dosen lalu klik **Izinkan**. Koneksi aktif terlihat dan bisa dicabut di
@@ -214,7 +214,7 @@ tidak dikirim ke grup. Bot tidak menjawab pesan grup, tetapi pesan grup tujuan d
 WAHA (VPS) ──POST event message.any + X-Webhook-Hmac (HMAC-SHA512)──► /api/whatsapp/webhook ──► tabel wa_pesan
 ```
 
-- WAHA mengirim setiap pesan ke `https://kresna-dosen.vercel.app/api/whatsapp/webhook`. Endpoint menolak permintaan
+- WAHA mengirim setiap pesan ke `https://dosen.kresna.blog/api/whatsapp/webhook`. Endpoint menolak permintaan
   tanpa tanda tangan HMAC yang cocok (401).
 - Hanya pesan dari grup **tujuan laporan** yang disimpan. Pesan dari grup lain (mis. grup kelas) dan chat pribadi
   dibalas 200 tanpa disimpan. Kiriman ulang dengan ID pesan yang sama tidak membuat baris ganda.
@@ -227,7 +227,7 @@ Konfigurasi webhook di WAHA (VPS: `/opt/waha/.env.secrets`), lalu recreate conta
 (`docker compose up -d --force-recreate waha`):
 
 ```
-WHATSAPP_HOOK_URL=https://kresna-dosen.vercel.app/api/whatsapp/webhook
+WHATSAPP_HOOK_URL=https://dosen.kresna.blog/api/whatsapp/webhook
 WHATSAPP_HOOK_EVENTS=message.any
 WHATSAPP_HOOK_HMAC_KEY=<kunci acak, openssl rand -hex 32>
 WHATSAPP_HOOK_RETRIES_POLICY=exponential
@@ -236,7 +236,7 @@ WHATSAPP_HOOK_RETRIES_ATTEMPTS=6
 ```
 
 Cek: kirim pesan di grup tujuan, lalu buka **Panel dosen → WhatsApp → Lihat riwayat**. Permintaan tanpa tanda tangan
-yang benar dibalas `401` (`curl -i -X POST https://kresna-dosen.vercel.app/api/whatsapp/webhook -d '{}'`). Webhook
+yang benar dibalas `401` (`curl -i -X POST https://dosen.kresna.blog/api/whatsapp/webhook -d '{}'`). Webhook
 global ini berlaku untuk semua session dan tidak tampil di `GET /api/sessions`. Bila WAHA dipindah ke server lain,
 cukup salin baris-baris di atas; riwayat lama tetap ada di database aplikasi.
 
