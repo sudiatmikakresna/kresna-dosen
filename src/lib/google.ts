@@ -72,13 +72,17 @@ async function token(body: Record<string, string>) {
   });
   const json = await res.json();
   if (!res.ok) throw new Error(`Google menolak token: ${json.error_description ?? json.error ?? res.status}`);
-  return json as { access_token: string; expires_in: number; refresh_token?: string; id_token?: string };
+  return json as { access_token: string; expires_in: number; refresh_token?: string; id_token?: string; scope?: string };
 }
 
 /** Tukar kode OAuth, simpan akun, dan siapkan folder utama "Bimbingan Skripsi". */
 export async function hubungkan(dosenId: number, code: string, redirectUri: string) {
   const t = await token({ code, redirect_uri: redirectUri, grant_type: 'authorization_code' });
   if (!t.refresh_token) throw new Error('Google tidak mengirim refresh token. Coba hubungkan ulang.');
+  // Layar izin Google punya kotak centang per izin; tanpa centang Drive, folder tidak bisa dibuat.
+  if (t.scope && !t.scope.split(' ').includes('https://www.googleapis.com/auth/drive.file')) {
+    throw new Error('Izin Google Drive tidak dicentang. Klik Hubungkan ulang, lalu centang izin untuk melihat, mengedit, membuat, dan menghapus file Google Drive yang dipakai aplikasi ini.');
+  }
   const payload = t.id_token ? JSON.parse(Buffer.from(t.id_token.split('.')[1], 'base64url').toString()) : {};
   const email = String(payload.email ?? 'akun Google');
   cache = { token: t.access_token, exp: Date.now() + (t.expires_in - 60) * 1000 };
