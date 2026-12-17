@@ -1,3 +1,4 @@
+import { biayaUsd } from '@/lib/harga-claude';
 import Link from 'next/link';
 import { desc, eq } from 'drizzle-orm';
 import { berkas, db, reviewAi, users } from '@/db';
@@ -11,8 +12,6 @@ export const metadata = { title: 'Review Otomatis' };
 // Tombol "Review sekarang" menjalankan review di latar lewat server action halaman ini.
 export const maxDuration = 300;
 
-// Harga Claude Opus 5.5 per 1 juta token (USD), untuk perkiraan biaya saja.
-const HARGA = { input: 4, output: 20, cacheRead: 0.2 };
 
 const STATUS: Record<string, [string, string]> = {
   proses: ['Diproses', 'text-bg-secondary'],
@@ -34,8 +33,8 @@ export default async function ReviewOtomatisPage({ searchParams }: { searchParam
     .innerJoin(users, eq(users.id, berkas.mahasiswaId))
     .orderBy(desc(reviewAi.createdAt))
     .limit(30);
-  const biaya = (r: typeof reviewAi.$inferSelect) =>
-    ((r.inputTokens ?? 0) * HARGA.input + (r.outputTokens ?? 0) * HARGA.output + (r.cacheReadTokens ?? 0) * HARGA.cacheRead) / 1_000_000;
+  // Biaya dihitung dengan harga model yang tercatat di setiap review.
+  const biaya = (r: typeof reviewAi.$inferSelect) => biayaUsd(r.model, { input: r.inputTokens, output: r.outputTokens, cacheRead: r.cacheReadTokens });
   const total30 = log.reduce((n, l) => n + biaya(l.r), 0);
 
   return (
@@ -43,8 +42,8 @@ export default async function ReviewOtomatisPage({ searchParams }: { searchParam
       <h1 className="h3 mb-1">Review otomatis (Claude API)</h1>
       <p className="text-body-secondary small mb-4">
         Setiap berkas baru direview otomatis {JEDA_MENIT} menit setelah mahasiswa mengunggah (bila dalam jeda itu mahasiswa mengunggah versi baru, hanya versi terakhir yang direview): aplikasi membaca PDF asli dari Google Drive lewat
-        Claude API ({MODEL_REVIEW}), menerapkan aturan approve 70% per sub bab, lalu mengirim revisi ke mahasiswa dan mengumumkan hasilnya
-        di grup WhatsApp. Berkas yang dilewati atau gagal diberitahukan lewat Telegram dan bisa diulang dengan tombol di bawah
+        Claude API ({MODEL_REVIEW}), menerapkan aturan approve 70% per sub bab, lalu mengirim revisi ke mahasiswa. Mahasiswa melihat
+        hasilnya di website. Berkas yang dilewati atau gagal diberitahukan lewat Telegram dan bisa diulang dengan tombol di bawah
         (maks. {MAKS_PER_RUN} berkas sekali jalan).
       </p>
       {mulai && <div className="alert alert-success">Review dimulai. Hasilnya muncul di tabel di bawah dan dikirim ke Telegram dalam beberapa menit.</div>}
@@ -58,11 +57,11 @@ export default async function ReviewOtomatisPage({ searchParams }: { searchParam
               <ul className="list-unstyled d-grid gap-2 mb-3">
                 <li>
                   <span className={`badge me-2 ${siap ? 'text-bg-success' : 'text-bg-danger'}`}>{siap ? 'OK' : 'Belum'}</span>
-                  <code>ANTHROPIC_API_KEY</code> di Vercel
+                  <code>ANTHROPIC_API_KEY</code> di Cloudflare
                 </li>
                 <li>
                   <span className={`badge me-2 ${urlSiap ? 'text-bg-success' : 'text-bg-danger'}`}>{urlSiap ? 'OK' : 'Belum'}</span>
-                  <code>APP_URL</code> di Vercel (alamat yang dipanggil QStash)
+                  <code>APP_URL</code> di Cloudflare (alamat yang dipanggil QStash)
                 </li>
                 <li>
                   <span className={`badge me-2 ${antreanSiap ? 'text-bg-success' : 'text-bg-danger'}`}>{antreanSiap ? 'OK' : 'Belum'}</span>
@@ -80,7 +79,7 @@ export default async function ReviewOtomatisPage({ searchParams }: { searchParam
             <div className="card-header fw-semibold">Perkiraan biaya</div>
             <div className="card-body small">
               <div className="fs-4 fw-semibold">${total30.toFixed(2)}</div>
-              <div className="text-body-secondary">untuk {log.length} review terakhir (harga Opus 5.5: $4 input, $20 output per 1 juta token). Tagihan resmi ada di platform.claude.com.</div>
+              <div className="text-body-secondary">untuk {log.length} review terakhir (dihitung dengan harga model masing-masing review). Tagihan resmi ada di platform.claude.com.</div>
             </div>
           </div>
         </div>
