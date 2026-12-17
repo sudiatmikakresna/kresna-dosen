@@ -2,7 +2,7 @@
   "mcpServers": {
     "bimbingan": {
       "type": "http",
-      "url": "https://kresna-dosen.vercel.app/api/mcp",
+      "url": "https://dosen.kresna.blog/api/mcp",
       "headers": {
         "Authorization": "Bearer ${BIMBINGAN_MCP_TOKEN}"
       }

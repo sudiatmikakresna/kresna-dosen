@@ -19,6 +19,11 @@
       "service": "kresna-dosen"
     }
   ],
+  // Domain utama. workers.dev tetap aktif sebagai cadangan.
+  "workers_dev": true,
+  "routes": [
+    { "pattern": "dosen.kresna.blog", "custom_domain": true }
+  ],
   "observability": {
     "enabled": true
   }
