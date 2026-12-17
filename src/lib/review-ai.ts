@@ -9,7 +9,7 @@ import { AMBANG_PERSEN, rekapPerbaikan, simpanPenilaian } from './perbaikan';
 import { antrianReview, detailBerkas, kirimRevisi, setRingkasan, tambahRevisi } from './service';
 import { esc, kirimTelegram } from './telegram';
 
-export const MODEL_REVIEW = 'claude-opus-5-5';
+export const MODEL_REVIEW = 'claude-sonnet-5-5';
 const EFFORT = (process.env.REVIEW_EFFORT as 'low' | 'medium' | 'high' | 'xhigh' | undefined) ?? 'high';
 /** PDF di atas batas ini dikirim sebagai teks hasil ekstraksi (batas request API 32 MB, base64 menambah ~33%). */
 const BATAS_PDF = 22 * 1024 * 1024;

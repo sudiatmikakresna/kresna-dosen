@@ -10,7 +10,7 @@ export const MODEL_BOT_PILIHAN = {
 } as const;
 
 export type ModelBot = keyof typeof MODEL_BOT_PILIHAN;
-export const MODEL_BOT_BAWAAN: ModelBot = 'claude-opus-5-5';
+export const MODEL_BOT_BAWAAN: ModelBot = 'claude-sonnet-5-5';
 
 export const modelValid = (m: unknown): m is ModelBot => typeof m === 'string' && m in MODEL_BOT_PILIHAN;
 
