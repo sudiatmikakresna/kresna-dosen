@@ -6,9 +6,9 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { db, uploadSesi, users } from '@/db';
 import { wajibMahasiswa } from '@/lib/auth';
-import { ekstrakTeks } from '@/lib/extract';
+import { kirimTugasLatar } from '@/lib/latar';
 import { eksporGdocs, gdocsId } from '@/lib/gdocs';
-import { akunDrive, folderMahasiswa, unduhFile, unggahBuffer } from '@/lib/google';
+import { akunDrive, folderMahasiswa, unggahBuffer } from '@/lib/google';
 import { JENIS, labelJenisPendek } from '@/lib/labels';
 import { simpanBerkasBaru, tandaiSelesai } from '@/lib/service';
 
@@ -29,13 +29,6 @@ export async function simpanUpload(data: z.infer<typeof finalSchema>): Promise<U
     .where(and(eq(uploadSesi.id, parsed.data.uploadId), eq(uploadSesi.mahasiswaId, user.id)))
     .limit(1);
   if (!sesi?.driveFileId) return { error: 'Unggahan belum selesai. Coba unggah ulang.' };
-  let teks: string | null = null;
-  try {
-    const res = await unduhFile(sesi.driveFileId);
-    teks = await ekstrakTeks(Buffer.from(await res.arrayBuffer()), sesi.fileName);
-  } catch (err) {
-    console.error('Gagal membaca berkas untuk ekstraksi teks', err);
-  }
   const b = await simpanBerkasBaru(user.id, {
     jenis: sesi.jenis,
     sumber: 'upload',
@@ -43,9 +36,11 @@ export async function simpanUpload(data: z.infer<typeof finalSchema>): Promise<U
     fileName: sesi.fileName,
     ukuran: sesi.ukuran,
     catatan: parsed.data.catatan || null,
-    teks,
+    teks: null,
   });
   await db().delete(uploadSesi).where(eq(uploadSesi.id, sesi.id));
+  // Ekstraksi teks berat untuk PDF besar, jadi dijalankan di latar, bukan di permintaan ini.
+  await kirimTugasLatar({ tugas: 'ekstrak-teks', berkasId: b.id }).catch((e) => console.error('Gagal menjadwalkan ekstraksi teks', b.id, e));
   revalidatePath('/mahasiswa', 'layout');
   redirect(`/mahasiswa/berkas/${b.id}`);
 }

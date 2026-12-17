@@ -21,7 +21,8 @@ export function latar(p: Promise<unknown>) {
 export type TugasLatar =
   | { tugas: 'bot-wa'; payload: unknown; me: unknown }
   | { tugas: 'bot-uji'; id: number }
-  | { tugas: 'review-antrian' };
+  | { tugas: 'review-antrian' }
+  | { tugas: 'ekstrak-teks'; berkasId: number };
 
 export const urlLatar = (origin: string) => `${origin}/api/latar`;
 

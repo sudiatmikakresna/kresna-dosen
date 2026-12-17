@@ -16,5 +16,9 @@ export async function jalankanTugas(t: TugasLatar) {
       const { reviewAntrian } = await import('./review-ai');
       return reviewAntrian();
     }
+    case 'ekstrak-teks': {
+      const { ekstrakTeksBerkas } = await import('./extract-berkas');
+      return ekstrakTeksBerkas(t.berkasId);
+    }
   }
 }
